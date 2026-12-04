@@ -39,6 +39,8 @@ custom_data:
         title: MD5 checksum file
       checksum_sha:
         title: Sha256 checksum file
+      md5_value:
+        title: MD5 value
 
   rclone_exit_codes:
     section_name: "Validation Summary"

@@ -43,8 +43,14 @@ workflow DATASYNC {
 
     // Group input md5sum/shasum with their respective generated checksum
     ch_checksum = ch_samplesheet.checksum
-        .flatMap { meta, md5, sha, input ->
+        .flatMap { meta, md5, sha, input, use_md5_val ->
             def checksum_tuple = []
+
+            if (use_md5_val) {
+                md5 = file("${workDir}/${meta.id}.md5")
+                md5.text = use_md5_val
+            }
+
             if (md5) {
                 checksum_tuple << tuple(meta + [check_format: "md5"], md5, 'MD5', input)
             }
