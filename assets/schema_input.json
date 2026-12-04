@@ -59,9 +59,14 @@
                 "format": "file-path",
                 "pattern": "^\\S+\\.(tsv|txt|sha256)$",
                 "errorMessage": "Checksum_sha cannot contain spaces"
+            },
+            "md5_value": {
+                "type": "string",
+                "pattern": "^\\S+$",
+                "errorMessage": "md5_value cannot contain spaces"
             }
         },
         "required": ["sample", "input", "output_path"],
-        "anyOf": [{ "required": ["checksum_md5"] }, { "required": ["checksum_sha"] }]
+        "anyOf": [{ "required": ["checksum_md5"] }, { "required": ["checksum_sha"] }, { "required": ["md5_value"] }]
     }
 }
