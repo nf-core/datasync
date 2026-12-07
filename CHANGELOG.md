@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### `Added`
 
+- [[#110](https://github.com/nf-core/datasync/pull/110)] - Add local `CREATE_MD5_MANIFEST` module to accept md5 values in input samplesheet ([@delfiterradas](https://github.com/delfiterradas), review by [@julianSchwab](https://github.com/julianSchwab)).
+
 ### `Fixed`
 
 ### `Changed`
