@@ -62,8 +62,8 @@
             },
             "md5_value": {
                 "type": "string",
-                "pattern": "^\\S+$",
-                "errorMessage": "md5_value cannot contain spaces"
+                "pattern": "^[a-fA-F0-9]{32}$",
+                "errorMessage": "md5_value must contain exactly 32 hexadecimal characters"
             }
         },
         "required": ["sample", "input", "output_path"],

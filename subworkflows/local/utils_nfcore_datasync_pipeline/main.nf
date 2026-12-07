@@ -185,20 +185,12 @@ def prepareSamplesheet(samplesheet) {
             ? normalized_input_path.replaceFirst('/[^/]+$', '')
             : normalized_input_path.replaceAll('/+$', '')
 
-        def sha = sha_file
-        def use_md5_val = []
-
-        if (source.isFile() && md5_value) {
-            use_md5_val = "${md5_value}  ${source.name}\n"
-        } else {
-            use_md5_val = false
-        }
-        def md5 = source.isFile()
-            ? md5_value ?: md5_file
-            : md5_file
+        // Inline MD5 values take precedence over supplied MD5 manifests.
+        def md5_val = md5_value ? "${md5_value}  ${source.name}\n" : []
+        def md5 = md5_value ? [] : md5_file
 
         rclone:   [ meta, normalized_input_path, rclone_destination ]
-        checksum: [ meta, md5, sha, rclone_check, use_md5_val ]
+        checksum: [ meta, md5, sha_file, rclone_check, md5_val ]
     }
 }
 
@@ -231,7 +223,7 @@ def validateInputParameters() {
 
     samples.any { meta, input_path, _output_path, md5, _sha, md5_val ->
 
-        if (file(input_path).isDirectory() && md5_val) {
+        if (!file(input_path).isFile() && md5_val) {
             log.error(
                 "Invalid samplesheet configuration for sample '${meta.id}': " +
                 "md5_val is only compatible with input files, but '${input_path}' is a directory."
@@ -239,10 +231,10 @@ def validateInputParameters() {
             exit 1
         }
 
-        if (file(input_path).isFile() && md5 && md5_val) {
+        if (md5 && md5_val) {
             log.warn(
-                "Both md5 and md5_val were provided for sample '${meta.id}'. " +
-                "md5_val will be used instead of the md5 input."
+                "Both checksum_md5 and md5_value were provided for sample '${meta.id}'. " +
+                "md5_value will be used instead of checksum_md5."
             )
         }
     }
