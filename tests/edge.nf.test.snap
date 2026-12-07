@@ -16,8 +16,11 @@
                 }
             },
             [
-                "create",
-                "create/files_to_copy.txt",
+                "filter_list",
+                "filter_list/Illumina_annotation_incorrect",
+                "filter_list/Illumina_annotation_incorrect/files_to_copy.txt",
+                "filter_list/Illumina_annotation_missing",
+                "filter_list/Illumina_annotation_missing/files_to_copy.txt",
                 "multiqc",
                 "multiqc/multiqc_data",
                 "multiqc/multiqc_data/llms-full.txt",
@@ -71,6 +74,7 @@
             ],
             [
                 "files_to_copy.txt:md5,df576e44dfe5a24521997ef162cba157",
+                "files_to_copy.txt:md5,df576e44dfe5a24521997ef162cba157",
                 "multiqc_citations.txt:md5,4c806e63a283ec1b7e78cdae3a923d4f",
                 "multiqc_rclone_check.txt:md5,c8f13c10aa4f0e4b356c5c08a9ae7ee9",
                 "multiqc_rclone_checksum_md5.txt:md5,40ef26b67a9f5c4943a12d412f4e632f",
@@ -123,10 +127,10 @@
                 "Illumina_annotation_sha_only_checksum_SHA256.exit_code.txt:lines,1"
             ]
         ],
-        "timestamp": "2026-10-06T17:52:11.116267345",
+        "timestamp": "2026-12-07T14:30:41.733420228",
         "meta": {
             "nf-test": "0.9.5",
-            "nextflow": "25.10.4"
+            "nextflow": "26.10.5"
         }
     },
     "-profile test edge cases": {
