@@ -171,7 +171,7 @@ workflow PIPELINE_COMPLETION {
 // Prepare samplesheet channels for rclone operations
 //
 def prepareSamplesheet(samplesheet) {
-    samplesheet.multiMap { meta, input_path, output_path, md5, sha ->
+    samplesheet.multiMap { meta, input_path, output_path, md5_file, sha_file, md5_value ->
         def normalized_input_path = input_path.toString().replaceFirst('^([a-zA-Z][a-zA-Z0-9+.-]*)://', '$1:')
         def normalized_output_path = output_path.toString().replaceFirst('^([a-zA-Z][a-zA-Z0-9+.-]*)://', '$1:')
 
@@ -185,8 +185,12 @@ def prepareSamplesheet(samplesheet) {
             ? normalized_input_path.replaceFirst('/[^/]+$', '')
             : normalized_input_path.replaceAll('/+$', '')
 
+        // Inline MD5 values take precedence over supplied MD5 manifests.
+        def md5_val = md5_value ? "${md5_value}  ${source.name}\n" : []
+        def md5 = md5_value ? [] : md5_file
+
         rclone:   [ meta, normalized_input_path, rclone_destination ]
-        checksum: [ meta, md5, sha, rclone_check ]
+        checksum: [ meta, md5, sha_file, rclone_check, md5_val ]
     }
 }
 
@@ -197,7 +201,7 @@ def validateInputParameters() {
 
     def samples = samplesheetToList(params.input, "${projectDir}/assets/schema_input.json")
 
-    def requires_download = samples.any { meta, input_path, output_path, md5, sha ->
+    def requires_download = samples.any { _meta, input_path, _output_path, _md5, sha, _md5_val ->
         sha && (input_path ==~ /^[a-zA-Z][a-zA-Z0-9+.-]*:.*/)
     }
 
@@ -215,6 +219,24 @@ def validateInputParameters() {
             "without downloading them. Enable `--download` to proceed."
         )
         exit 1
+    }
+
+    samples.any { meta, input_path, _output_path, md5, _sha, md5_val ->
+
+        if (!file(input_path).isFile() && md5_val) {
+            log.error(
+                "Invalid samplesheet configuration for sample '${meta.id}': " +
+                "md5_val is only compatible with input files, but '${input_path}' is a directory."
+            )
+            exit 1
+        }
+
+        if (md5 && md5_val) {
+            log.warn(
+                "Both checksum_md5 and md5_value were provided for sample '${meta.id}'. " +
+                "md5_value will be used instead of checksum_md5."
+            )
+        }
     }
 }
 

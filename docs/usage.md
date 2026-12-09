@@ -27,10 +27,13 @@ Each row describes an independent transfer. The header names are fixed; columns 
 | `output_path`  | Yes                 | Destination directory. Use a local path such as `/archive/runs` or an object-storage URI such as `s3://bucket/prefix`. HTTP(S) URLs and rclone-specific `remote:path` syntax are not supported. Whitespace is not allowed. |
 | `checksum_md5` | One checksum column | Path or URL to an MD5 checksum manifest used to validate `input` before copying. The manifest format is described below. Leave empty when using SHA-256 only.                                                              |
 | `checksum_sha` | One checksum column | Path or URL to a SHA-256 checksum manifest used to validate `input` before copying. The manifest format is described below. Leave empty when using MD5 only.                                                               |
+| `md5_value`    | One checksum column | MD5 value for a single input file: exactly 32 hexadecimal characters. Takes precedence over `checksum_md5` when both are supplied. Not supported for directories.                                                          |
 
 HTTP(S) URLs are not currently supported for `input` or `output_path`. The pipeline validates checksum manifests before copying and verifies the copied content afterwards; HTTP checksum behavior is not yet defined and tested for this workflow. Download HTTP-hosted data locally before including it in a samplesheet.
 
-At least one checksum manifest is required on every row. If both are supplied, both validations run. Checksum files must use the format accepted by [`rclone checksum`](https://rclone.org/commands/rclone_checksum/): one checksum record per line with the hash value followed by two spaces and then the file path. Paths must be relative to the source root from the `input` column, not absolute paths.
+At least one of `checksum_md5`, `checksum_sha`, or `md5_value` is required on every row. If MD5 and SHA-256 checksums are supplied, both validations run. When both `md5_value` and `checksum_md5` are supplied, the pipeline warns and uses `md5_value` for the MD5 validation.
+
+For `md5_value`, the input must be an existing file that Nextflow can identify as a file, directories are rejected. The pipeline generates a checksum manifest in an isolated task directory and stages it into the checksum task.
 
 For a directory input, paths are relative to the directory named in the samplesheet. For example, if `input` is `/data/run_001` and it contains `/data/run_001/reads/sample_R1.fastq.gz`, the checksum manifest path must be `reads/sample_R1.fastq.gz`, not the absolute path. For a single-file input, the pipeline checks the manifest against the file's parent directory, so the manifest path must be the file name. For example, an `input` of `/data/reference.fa` requires a manifest entry ending in `reference.fa`.
 
@@ -63,10 +66,11 @@ Checksum manifests may use a `.tsv`, `.txt`, `.md5` or `.sha256` filename extens
 Example samplesheet:
 
 ```csv title="samplesheet.csv"
-sample,input,output_path,checksum_md5,checksum_sha
-run_001,/data/run_001,s3://archive/runs,/data/checksums/run_001_md5.tsv,
-reference,/data/reference.fa,/data/references,,/data/checksums/reference_sha256.tsv
-run_002,/data/run_002,s3://archive/runs,/data/checksums/run_002_md5.tsv,/data/checksums/run_002_sha256.tsv
+sample,input,output_path,checksum_md5,checksum_sha,md5_value
+run_001,/data/run_001,s3://archive/runs,/data/checksums/run_001_md5.tsv,,
+reference,/data/reference.fa,/data/references,,/data/checksums/reference_sha256.tsv,
+run_002,/data/run_002,s3://archive/runs,/data/checksums/run_002_md5.tsv,/data/checksums/run_002_sha256.tsv,
+single_file,/data/hello.txt,s3://archive/files,,,b1946ac92492d2347c6235b4d2611184
 ```
 
 For the `run_001` directory example, `/data/checksums/run_001_md5.tsv` could contain:

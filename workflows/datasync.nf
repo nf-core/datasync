@@ -8,6 +8,7 @@ include { RCLONE_COPY                              } from '../modules/nf-core/rc
 include { RCLONE_CHECK                             } from '../modules/nf-core/rclone/check/main'
 include { RCLONE_CHECKSUM                          } from '../modules/nf-core/rclone/checksum/main'
 include { CREATE_FILTER_LIST                       } from '../modules/local/create_filter_list/main'
+include { CREATE_MD5_MANIFEST                      } from '../modules/local/create_md5_manifest/main'
 include { paramsSummaryMap                         } from 'plugin/nf-schema'
 include { paramsSummaryMultiqc                     } from '../subworkflows/nf-core/utils_nfcore_pipeline'
 include { softwareVersionsToYAML                   } from '../subworkflows/nf-core/utils_nfcore_pipeline'
@@ -41,10 +42,19 @@ workflow DATASYNC {
     ch_samplesheet = prepareSamplesheet(ch_samplesheet)
     ch_rclone = ch_samplesheet.rclone
 
+    CREATE_MD5_MANIFEST(
+        ch_samplesheet.checksum
+            .filter { _meta, _md5, _sha, _input, md5_record -> md5_record }
+            .map { meta, _md5, _sha, input, md5_record ->
+                tuple(meta + [check_format: 'md5'], md5_record, input)
+            }
+    )
+
     // Group input md5sum/shasum with their respective generated checksum
     ch_checksum = ch_samplesheet.checksum
-        .flatMap { meta, md5, sha, input ->
+        .flatMap { meta, md5, sha, input, _md5_val ->
             def checksum_tuple = []
+
             if (md5) {
                 checksum_tuple << tuple(meta + [check_format: "md5"], md5, 'MD5', input)
             }
@@ -54,6 +64,9 @@ workflow DATASYNC {
 
             return checksum_tuple
         }
+        .mix(CREATE_MD5_MANIFEST.out.manifest.map { meta, md5, input ->
+            tuple(meta, md5, 'MD5', input)
+        })
 
     RCLONE_CHECKSUM(
         ch_checksum,
