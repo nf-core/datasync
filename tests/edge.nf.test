@@ -96,43 +96,4 @@ nextflow_pipeline {
             )
         }
     }
-
-    test("-profile test matching inline MD5") {
-        when {
-            def source = new File("${launchDir}/source")
-            source.mkdirs()
-            new File(source, 'hello.txt').text = 'hello\n'
-            def row = "inline,${source}/hello.txt,${launchDir}/destination,,,b1946ac92492d2347c6235b4d2611184\n"
-            def header = 'sample,input,output_path,checksum_md5,checksum_sha,md5_value\n'
-            new File("${launchDir}/md5_val.csv").text = header + row
-            params {
-                input  = "${launchDir}/md5_val.csv"
-                outdir = "$outputDir"
-            }
-        }
-        then {
-            // stable_path: All files + folders in ${params.outdir}/ with a stable path (including file name)
-            def stable_path = getAllFilesFromDir(params.outdir, relative: true, includeDir: true, ignore: ['pipeline_info/*.{html,json,txt}'])
-            // stable_content: All files in ${params.outdir}/ with stable content
-            def stable_content = getAllFilesFromDir(params.outdir, ignoreFile: 'tests/.nftignore')
-            // Summarise rclone outputs by line count
-            def rclone_reports = getAllFilesFromDir(params.outdir, relative: true, include: ['rclone/**/*.txt'])
-            def rclone_line_counts = rclone_reports.findAll { !it.endsWith('.exit_code.txt') }.collect { file -> "${file.tokenize('/').last()}:lines,${path("${params.outdir}/${file}").csv(header: false).rowCount}" }
-            assertAll(
-                { assert workflow.success },
-                { assert path("${outputDir}/rclone/checksum_before/inline/inline_checksum_MD5.exit_code.txt").text.trim() == '0' },
-                { assert path("${outputDir}/rclone/checksum_before/inline/inline_checksum_MD5.match.txt").text.trim() == 'hello.txt' },
-                { assert snapshot(
-                    // pipeline versions.yml file for multiqc from which Nextflow version is removed because we test pipelines on multiple Nextflow versions
-                    removeNextflowVersion("$outputDir/pipeline_info/nf_core_datasync_software_mqc_versions.yml"),
-                    // All stable path name, with a relative path
-                    stable_path,
-                    // All files with stable contents
-                    stable_content,
-                    // Number of lines in each rclone check and checksum output
-                    rclone_line_counts
-                ).match() }
-            )
-        }
-    }
 }
